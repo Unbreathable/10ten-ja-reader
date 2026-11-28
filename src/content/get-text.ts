@@ -20,6 +20,7 @@ import {
 import { getTextFromAnnotatedCanvas } from './gdocs-canvas';
 import type { CursorPosition } from './get-cursor-position';
 import {
+  NETFLIX_CAPTION_SELECTOR,
   getCursorPosition,
   isGdocsOverlayPosition,
   isTextInputPosition,
@@ -133,12 +134,15 @@ export function getTextAtPoint({
         result.textRange![0].node = position.offsetNode;
       }
 
-      previousResult = {
-        point,
-        position,
-        result,
-        firstCharBbox: getFirstCharBbox(position),
-      };
+      // Netflix can replace a caption at the same screen coordinates.
+      previousResult = startElement.closest(NETFLIX_CAPTION_SELECTOR)
+        ? undefined
+        : {
+            point,
+            position,
+            result,
+            firstCharBbox: getFirstCharBbox(position),
+          };
 
       return result;
     }

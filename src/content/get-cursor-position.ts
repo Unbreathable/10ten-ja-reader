@@ -29,6 +29,8 @@ export type CursorPosition<T extends Node = Node> = {
   offsetNode: T;
 };
 
+export const NETFLIX_CAPTION_SELECTOR = '.player-timedtext-text-container';
+
 /**
  * Wrapper around document.caretPositionFromPoint / document.caretRangeFromPoint
  * that works around browser inconsistencies and bugs and digs into elements
@@ -51,6 +53,11 @@ export function getCursorPosition({
   });
   if (captionPosition) {
     return captionPosition;
+  }
+
+  const netflixPosition = getNetflixCaptionPosition(point, initialElements);
+  if (netflixPosition) {
+    return netflixPosition;
   }
 
   // Do an initial lookup
@@ -144,6 +151,41 @@ export function getCursorPosition({
   // We didn't find anything better by toggling pointer-events, so use the
   // original result.
   return initialResult;
+}
+
+function getNetflixCaptionPosition(
+  point: Point,
+  elements: ReadonlyArray<Element>
+): CursorPosition<Text> | null {
+  for (const element of elements) {
+    if (
+      !element.matches('span') ||
+      !element.closest(NETFLIX_CAPTION_SELECTOR)
+    ) {
+      continue;
+    }
+
+    // Netflix's player overlays can intercept the caret lookup even when the
+    // caption is still visible. Measure the hit spans without changing the DOM.
+    for (const node of element.childNodes) {
+      if (!isTextNode(node)) {
+        continue;
+      }
+
+      let offset = 0;
+      for (const character of node.data) {
+        const range = getRangeForSingleCodepoint({ source: node, offset });
+        const bbox = getBboxForSingleCodepointRange(range);
+        if (bbox && bboxIncludesPoint({ bbox, point })) {
+          return { offset, offsetNode: node };
+        }
+
+        offset += character.length;
+      }
+    }
+  }
+
+  return null;
 }
 
 function getYouTubeEmbedCaptionPosition({

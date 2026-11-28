@@ -587,6 +587,33 @@ describe('getTextAtPoint', () => {
       expect(document.elementFromPoint(point.x, point.y)).toBe(button);
     });
 
+    it('finds Netflix captions behind an overlay as the cue changes', () => {
+      testDiv.innerHTML = `
+        <div class="player-timedtext">
+          <div class="player-timedtext-text-container"><span>報酬が高い</span></div>
+        </div>
+        <div style="position: absolute; inset: 0; z-index: 1; background: rgba(0, 0, 0, 0.5)"></div>`;
+      const span = testDiv.querySelector('span')!;
+      const overlay = testDiv.lastElementChild;
+      const textNode = span.firstChild as Text;
+      const bbox = getBboxForOffset(textNode, 1);
+      const point = {
+        x: bbox.left + bbox.width / 2,
+        y: bbox.top + bbox.height / 2,
+      };
+
+      expect(document.elementFromPoint(point.x, point.y)).toBe(overlay);
+      expect(getTextAtPoint({ point })).toMatchObject(
+        textAtPoint('酬が高い', [textNode, 1, 5])
+      );
+
+      span.textContent = '危険が迫る';
+      expect(getTextAtPoint({ point })).toMatchObject(
+        textAtPoint('険が迫る', [span.firstChild as Text, 1, 5])
+      );
+      expect(document.elementFromPoint(point.x, point.y)).toBe(overlay);
+    });
+
     it('skips text that is display:none', () => {
       // Arrange
       testDiv.innerHTML =
