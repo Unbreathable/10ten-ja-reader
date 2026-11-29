@@ -366,6 +366,7 @@ function getExtConfig(options) {
   const plugins = [
     new rspack.DefinePlugin({
       __MV3__: !!options.mv3,
+      __PDF_READER__: !!options.mv3,
       __SUPPORTS_SVG_ICONS__: !!options.supportsSvgIcons,
       __SUPPORTS_TAB_CONTEXT_TYPE__: !!options.supportsTabContextType,
       __VERSION__: `'${pjson.version}'`,
@@ -404,6 +405,57 @@ function getExtConfig(options) {
 
   if (options.isChrome || options.isEdge) {
     copyPatterns.push('managed-storage-schema.json');
+  }
+
+  if (options.mv3) {
+    const pdfjs = path.resolve(__dirname, 'node_modules/pdfjs-dist');
+    const viewer = path.resolve(__dirname, 'src/pdf/upstream');
+    for (const dir of [
+      'cmaps',
+      'standard_fonts',
+      'wasm',
+      'iccs',
+      'web/images',
+    ]) {
+      copyPatterns.push({
+        from: path.join(pdfjs, dir),
+        to: `pdfjs/web/${path.basename(dir)}`,
+      });
+    }
+    for (const asset of ['pdf', 'pdf.worker', 'pdf.sandbox', 'pdf.renderer']) {
+      copyPatterns.push({
+        from: path.join(pdfjs, `build/${asset}.min.mjs`),
+        to: `pdfjs/build/${asset}.mjs`,
+      });
+    }
+    copyPatterns.push(
+      { from: path.join(viewer, 'LICENSE'), to: 'pdfjs/LICENSE' },
+      { from: path.join(viewer, 'locale'), to: 'pdfjs/web/locale' },
+      { from: path.join(viewer, 'viewer.css'), to: 'pdfjs/web/viewer.css' },
+      {
+        from: path.join(viewer, 'viewer.mjs'),
+        to: 'pdfjs/web/viewer.mjs',
+        transform: (content) =>
+          content
+            .toString()
+            .replace(/\/\/# sourceMappingURL=viewer\.mjs\.map/, ''),
+      },
+      {
+        from: path.join(viewer, 'viewer.html'),
+        to: 'pdfjs/web/viewer.html',
+        transform: (content) =>
+          content
+            .toString()
+            .replace("style-src 'self';", "style-src 'self' 'unsafe-inline';")
+            .replace(
+              '<script src="../build/pdf.mjs"',
+              '<link rel="stylesheet" href="/css/10ten-ja-pdf.css">\n' +
+                '<script defer src="/10ten-ja-pdf.js"></script>\n' +
+                '<script defer src="/10ten-ja-content.js"></script>\n' +
+                '<script src="../build/pdf.mjs"'
+            ),
+      }
+    );
   }
 
   plugins.push(new rspack.CopyRspackPlugin({ patterns: copyPatterns }));
@@ -506,6 +558,7 @@ function getExtConfig(options) {
     name: 'extension',
     devtool,
     entry: {
+      ...(options.mv3 && { '10ten-ja-pdf': './src/pdf/viewer.ts' }),
       '10ten-ja-content': './src/content/content.ts',
       '10ten-ja-gdocs-bootstrap': './src/content/gdocs-bootstrap.ts',
       '10ten-ja-background': './src/background/background.ts',

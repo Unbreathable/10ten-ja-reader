@@ -56,6 +56,7 @@ import '../../manifest.json.src';
 import { Config } from '../common/config';
 import type { DbListenerMessage } from '../common/db-listener-messages';
 import { notifyDbStateUpdated } from '../common/db-listener-messages';
+import { isPdfReaderURL } from '../common/pdf-reader';
 import { captureReply } from '../common/prepared-report';
 import type { TablessEnableReply } from '../common/tabless-content';
 import { supportsTablessContent } from '../common/tabless-content';
@@ -464,7 +465,9 @@ browser.runtime.onMessage.addListener(
     }
 
     if (request.type === 'lessonsSave') {
-      if (sender.id !== browser.runtime.id || !sender.tab) {return undefined;}
+      if (sender.id !== browser.runtime.id || !sender.tab) {
+        return undefined;
+      }
 
       return saveLessonsSentence(request.text).then(
         () => ({ saved: true }),
@@ -510,7 +513,12 @@ browser.runtime.onMessage.addListener(
 
     switch (request.type) {
       case 'enable?':
-        if (isTablessContent) {
+        if (
+          isTablessContent ||
+          (__PDF_READER__ &&
+            sender.id === browser.runtime.id &&
+            isPdfReaderURL(sender.url))
+        ) {
           // We can't push an enable message without a tab ID. The content
           // script requests its state on load and after storage change events.
           return tabManagerReady.then((): TablessEnableReply => ({

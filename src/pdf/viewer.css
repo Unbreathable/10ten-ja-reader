@@ -1,0 +1,7 @@
+/* PDF.js scrolls its own viewer and sidebar. A hover popup can extend the
+ * document's scrollable area by its shadow padding near the viewport edge. */
+@media screen {
+  html {
+    overflow: hidden;
+  }
+}

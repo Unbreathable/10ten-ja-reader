@@ -12,6 +12,7 @@ import { GeneralSettings } from './GeneralSettings';
 import { KanjiReferenceSettings } from './KanjiReferenceSettings';
 import { KeyboardSettings } from './KeyboardSettings';
 import { LessonsSettings } from './LessonsSettings';
+import { PdfSettings } from './PdfSettings';
 import { PopupInteractivitySettings } from './PopupInteractivitySettings';
 import { PopupStyleSettings } from './PopupStyleSettings';
 import { PuckSettings } from './PuckSettings';
@@ -31,6 +32,7 @@ export function OptionsPage(props: Props) {
         <ErrorReportingNotice {...reporting} />
         <GeneralSettings config={props.config} />
         <LessonsSettings />
+        {__PDF_READER__ && <PdfSettings />}
         <PopupStyleSettings config={props.config} />
         <PopupInteractivitySettings config={props.config} />
         <CurrencySettings config={props.config} />

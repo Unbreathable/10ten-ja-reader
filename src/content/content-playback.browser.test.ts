@@ -29,6 +29,7 @@ describe('Playback shortcut routing', () => {
 
   beforeAll(async () => {
     vi.stubGlobal('__VERSION__', 'test');
+    vi.stubGlobal('__PDF_READER__', false);
     // Some Chrome builds define a non-configurable `chrome` global which
     // cannot be stubbed so we patch its `runtime` member instead.
     if (

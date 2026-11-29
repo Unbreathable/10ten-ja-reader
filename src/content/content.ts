@@ -51,7 +51,10 @@ import * as s from 'superstruct';
 import type { Runtime, Storage } from 'webextension-polyfill';
 import browser from 'webextension-polyfill';
 
-import { BackgroundMessageSchema } from '../background/background-message';
+import {
+  type BackgroundMessage,
+  BackgroundMessageSchema,
+} from '../background/background-message';
 import type {
   AutoExpandableEntry,
   ContentConfigParams,
@@ -59,6 +62,7 @@ import type {
 import type { CopyType } from '../common/copy-keys';
 import { CopyKeys } from '../common/copy-keys';
 import { MAX_LOOKUP_LENGTH } from '../common/limits';
+import { isPdfReaderURL } from '../common/pdf-reader';
 import type { TablessEnableReply } from '../common/tabless-content';
 import { isLessonsSignInRequest, readLessonsSession } from '../lessons/sign-in';
 import { isEditableNode, isInteractiveElement } from '../utils/dom-utils';
@@ -1003,7 +1007,9 @@ export class ContentHandler {
   };
 
   onKeyDown = (event: KeyboardEvent) => {
-    if (handleLessonsDialogKeyDown(event)) {return;}
+    if (handleLessonsDialogKeyDown(event)) {
+      return;
+    }
 
     const textBoxInFocus =
       document.activeElement && isEditableNode(document.activeElement);
@@ -1436,16 +1442,14 @@ export class ContentHandler {
   };
 
   onBackgroundMessage = (request: unknown): Promise<string> | undefined => {
-    if (isLessonsSignInRequest(request)) {
-      return undefined;
-    }
+    if (!s.is(request, BackgroundMessageSchema)) {return undefined;}
 
     return this.handleBackgroundMessage(request);
   };
 
-  private async handleBackgroundMessage(request: unknown): Promise<string> {
-    s.assert(request, BackgroundMessageSchema);
-
+  private async handleBackgroundMessage(
+    request: BackgroundMessage
+  ): Promise<string> {
     // Most messages are targeted at specific frames and should only arrive
     // there. However, Safari doesn't support sending to specific frames so we
     // also explicitly indicate the target within each message so we can ignore
@@ -2894,6 +2898,7 @@ declare global {
     }
   }
 
+  const isPdfReader = __PDF_READER__ && isPdfReaderURL(location.href);
   let contentHandler: ContentHandler | null = null;
   let isTabless = false;
   let enableRequestId = 0;
@@ -2943,13 +2948,17 @@ declare global {
     }
   })();
 
-  async function onMessage(request: unknown, sender: Runtime.MessageSender) {
+  function onMessage(request: unknown, sender: Runtime.MessageSender) {
     if (isLessonsSignInRequest(request)) {
-      return readLessonsSession(request.origin, sender);
+      return Promise.resolve(readLessonsSession(request.origin, sender));
     }
 
-    s.assert(request, BackgroundMessageSchema);
+    if (!s.is(request, BackgroundMessageSchema)) {return undefined;}
 
+    return handleMessage(request);
+  }
+
+  async function handleMessage(request: BackgroundMessage) {
     // As with onBackgroundMessage we need to ensure that we are the
     // intended recipient for these messages because Safari.
 
@@ -3000,7 +3009,7 @@ declare global {
     // frames would need a way to forward lookups to that document.
     if (
       !tablessReply ||
-      window.top !== window ||
+      (!isPdfReader && window.top !== window) ||
       requestId !== enableRequestId
     ) {
       return;
@@ -3053,6 +3062,7 @@ declare global {
 
     if (isTabless) {
       contentHandler.setFrameId(0);
+      if (isPdfReader) {contentHandler.setEffectiveTopMostWindow();}
     } else {
       // Unregister the frame on navigation and request enable again on restore.
       registerFrame();

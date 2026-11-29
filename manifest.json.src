@@ -79,6 +79,15 @@
     "unlimitedStorage"
   ],
   /*#if mv3*/
+  "mime_types_handler": {
+    "application/pdf": {
+      "handler_url": "pdfjs/web/viewer.html",
+      "enabled": false
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
   /*#else*/
   "optional_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
