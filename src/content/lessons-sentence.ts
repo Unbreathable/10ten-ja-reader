@@ -1,4 +1,4 @@
-import { NETFLIX_CAPTION_SELECTOR } from './get-cursor-position';
+import { OVERLAID_CAPTION_SELECTOR } from './get-cursor-position';
 import {
   getInlineScope,
   isBlockBoundary,
@@ -11,7 +11,9 @@ const maxSentenceLength = 16384;
 
 export function sentenceAt(text: string, offset: number): string {
   const segment = segmenter.segment(text).containing(offset);
-  if (!segment) {return '';}
+  if (!segment) {
+    return '';
+  }
 
   // ICU can leave a Japanese opening quote on the preceding sentence.
   const opening =
@@ -21,17 +23,29 @@ export function sentenceAt(text: string, offset: number): string {
   return `${opening}${sentence.slice(0, sentence.length - trailingOpening.length)}`.trim();
 }
 
+function getCaptionText(caption: HTMLElement): string {
+  if (!caption.querySelector('rt, rp'))
+    {return caption.innerText || caption.textContent || '';}
+
+  const clone = caption.cloneNode(true) as HTMLElement;
+  for (const annotation of clone.querySelectorAll('rt, rp'))
+    {annotation.remove();}
+  for (const br of clone.querySelectorAll('br')) {br.replaceWith('\n');}
+  return clone.textContent || '';
+}
+
 export function getLessonsSentence(
   element: Element,
   range: NodeRange,
   fallback: string
 ): string {
   const caption = element.closest<HTMLElement>(
-    `${NETFLIX_CAPTION_SELECTOR}, .ytp-caption-window-container, .libjass-subs .libjass-wrapper`
+    `${OVERLAID_CAPTION_SELECTOR}, .ytp-caption-window-container, .libjass-subs .libjass-wrapper`
   );
-  const captionText = caption?.innerText || caption?.textContent;
-  if (captionText?.trim())
-    {return captionText.replace(/\s*\r?\n\s*/g, ' ').trim();}
+  const captionText = caption ? getCaptionText(caption) : undefined;
+  if (captionText?.trim()) {
+    return captionText.replace(/\s*\r?\n\s*/g, ' ').trim();
+  }
 
   const { node, start } = range;
   if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) {
@@ -71,7 +85,9 @@ export function getLessonsSentence(
 
   let precedingBlock: Element | undefined;
   for (let current = walker.nextNode(); current; current = walker.nextNode()) {
-    if (precedingBlock?.contains(current)) {continue;}
+    if (precedingBlock?.contains(current)) {
+      continue;
+    }
     precedingBlock = undefined;
 
     if (
@@ -80,14 +96,22 @@ export function getLessonsSentence(
         current.checkVisibility({ visibilityProperty: true })) ||
         isBlockBoundary(current))
     ) {
-      if (offset >= 0) {break;}
+      if (offset >= 0) {
+        break;
+      }
       text = '';
-      if (!current.contains(anchor)) {precedingBlock = current;}
+      if (!current.contains(anchor)) {
+        precedingBlock = current;
+      }
       continue;
     }
 
-    if (current === anchor) {offset = text.length + (ruby ? 0 : start);}
-    if (!isVisibleTextNode(current)) {continue;}
+    if (current === anchor) {
+      offset = text.length + (ruby ? 0 : start);
+    }
+    if (!isVisibleTextNode(current)) {
+      continue;
+    }
 
     const whitespace = current.parentElement
       ? getComputedStyle(current.parentElement).whiteSpace

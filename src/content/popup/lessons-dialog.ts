@@ -4,10 +4,24 @@ import { html } from '../../utils/builder';
 
 import styles from './lessons-dialog.css?inline';
 
-let active: { host: HTMLElement; dialog: HTMLDialogElement } | undefined;
+let active:
+  | { host: HTMLElement; dialog: HTMLDialogElement; cancel: HTMLButtonElement }
+  | undefined;
 
 export function isLessonsDialogOpen(): boolean {
   return !!(active?.host.isConnected && active.dialog.open);
+}
+
+export function handleLessonsDialogKeyDown(event: KeyboardEvent): boolean {
+  if (!active || !isLessonsDialogOpen()) {return false;}
+
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!active.cancel.disabled) {active.dialog.close();}
+  }
+
+  return true;
 }
 
 export function closeLessonsDialog() {
@@ -55,14 +69,21 @@ export function showLessonsDialog(sentence: string) {
     });
   });
   dialog.addEventListener('close', () => {
-    if (active?.host === host) {closeLessonsDialog();}
+    if (active?.host === host) {
+      closeLessonsDialog();
+    }
   });
+  dialog.addEventListener('keydown', (event) => event.stopPropagation());
   dialog.addEventListener('cancel', (event) => {
-    if (cancel.disabled) {event.preventDefault();}
+    if (cancel.disabled) {
+      event.preventDefault();
+    }
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (save.disabled || !text.value.trim()) {return;}
+    if (save.disabled || !text.value.trim()) {
+      return;
+    }
 
     save.disabled = text.disabled = cancel.disabled = true;
     settings.hidden = true;
@@ -104,7 +125,7 @@ export function showLessonsDialog(sentence: string) {
 
   root.append(html('style', undefined, styles), dialog);
   (document.fullscreenElement || document.documentElement).append(host);
-  active = { host, dialog };
+  active = { host, dialog, cancel };
   dialog.showModal();
   text.focus();
 }

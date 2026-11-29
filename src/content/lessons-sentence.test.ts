@@ -26,6 +26,16 @@ describe('Lessons sentence capture', () => {
     }
   });
 
+  it('keeps a whole ABEMA cue and skips ruby readings', () => {
+    const cue = document.createElement('div');
+    cue.className = 'com-vod-VODScreen-subtitle-container';
+    cue.innerHTML = '庭に<ruby>猫<rt>ねこ</rt></ruby>がいる。<br>犬もいる。';
+    const node = cue.firstChild!;
+    expect(getLessonsSentence(cue, { node, start: 0, end: 1 }, '庭')).toBe(
+      '庭に猫がいる。 犬もいる。'
+    );
+  });
+
   it('excludes text inside a preceding block', () => {
     const container = document.createElement('div');
     container.innerHTML = '<h2>昨日の出来事</h2>猫が公園へ行きました。';

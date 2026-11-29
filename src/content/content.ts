@@ -97,6 +97,7 @@ import type { KanjiStrokeAnimationHandle } from './popup/Kanji/KanjiEntry';
 import { type CopyState, getCopyMode } from './popup/copy-state';
 import {
   closeLessonsDialog,
+  handleLessonsDialogKeyDown,
   isLessonsDialogOpen,
   showLessonsDialog,
 } from './popup/lessons-dialog';
@@ -607,7 +608,9 @@ export class ContentHandler {
   }
 
   onPointerMove = (event: PointerEvent) => {
-    if (isLessonsDialogOpen()) {return;}
+    if (isLessonsDialogOpen()) {
+      return;
+    }
 
     this.#typingMode = false;
 
@@ -1000,7 +1003,7 @@ export class ContentHandler {
   };
 
   onKeyDown = (event: KeyboardEvent) => {
-    if (isLessonsDialogOpen()) {return;}
+    if (handleLessonsDialogKeyDown(event)) {return;}
 
     const textBoxInFocus =
       document.activeElement && isEditableNode(document.activeElement);
@@ -1433,7 +1436,9 @@ export class ContentHandler {
   };
 
   onBackgroundMessage = (request: unknown): Promise<string> | undefined => {
-    if (isLessonsSignInRequest(request)) {return undefined;}
+    if (isLessonsSignInRequest(request)) {
+      return undefined;
+    }
 
     return this.handleBackgroundMessage(request);
   };

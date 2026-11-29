@@ -29,7 +29,9 @@ export type CursorPosition<T extends Node = Node> = {
   offsetNode: T;
 };
 
-export const NETFLIX_CAPTION_SELECTOR = '.player-timedtext-text-container';
+const netflixCaptionSelector = '.player-timedtext-text-container';
+const abemaCaptionSelector = '.com-vod-VODScreen-subtitle-container';
+export const OVERLAID_CAPTION_SELECTOR = `${netflixCaptionSelector}, ${abemaCaptionSelector}`;
 
 /**
  * Wrapper around document.caretPositionFromPoint / document.caretRangeFromPoint
@@ -55,9 +57,9 @@ export function getCursorPosition({
     return captionPosition;
   }
 
-  const netflixPosition = getNetflixCaptionPosition(point, initialElements);
-  if (netflixPosition) {
-    return netflixPosition;
+  const overlaidPosition = getOverlaidCaptionPosition(point, initialElements);
+  if (overlaidPosition) {
+    return overlaidPosition;
   }
 
   // Do an initial lookup
@@ -153,20 +155,40 @@ export function getCursorPosition({
   return initialResult;
 }
 
-function getNetflixCaptionPosition(
+function getOverlaidCaptionPosition(
   point: Point,
   elements: ReadonlyArray<Element>
 ): CursorPosition<Text> | null {
-  for (const element of elements) {
-    if (
-      !element.matches('span') ||
-      !element.closest(NETFLIX_CAPTION_SELECTOR)
-    ) {
-      continue;
-    }
+  const spans = elements.filter(
+    (element) =>
+      element.matches('span') && element.closest(OVERLAID_CAPTION_SELECTOR)
+  );
+  const host = document.location.hostname;
+  const selector =
+    host === 'www.netflix.com'
+      ? netflixCaptionSelector
+      : host === 'abema.tv'
+        ? abemaCaptionSelector
+        : undefined;
 
-    // Netflix's player overlays can intercept the caret lookup even when the
-    // caption is still visible. Measure the hit spans without changing the DOM.
+  if (selector) {
+    // Captions can sit behind the controls or opt out of pointer hit testing.
+    // Only inspect spans in a visible cue at the cursor on these players.
+    for (const cue of document.querySelectorAll(selector)) {
+      if (
+        isVisible(cue) &&
+        bboxIncludesPoint({ bbox: cue.getBoundingClientRect(), point })
+      ) {
+        for (const span of cue.querySelectorAll('span')) {
+          if (!spans.includes(span)) {spans.push(span);}
+        }
+      }
+    }
+  }
+
+  for (const element of spans) {
+    if (!isVisible(element)) {continue;}
+
     for (const node of element.childNodes) {
       if (!isTextNode(node)) {
         continue;

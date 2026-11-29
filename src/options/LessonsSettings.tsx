@@ -50,8 +50,9 @@ export function LessonsSettings() {
           tab.id === undefined ||
           !tab.url ||
           new URL(tab.url).origin !== site
-        )
-          {continue;}
+        ) {
+          continue;
+        }
 
         existingTab ??= tab.id;
 
@@ -69,8 +70,9 @@ export function LessonsSettings() {
           typeof session.token !== 'string' ||
           !('username' in session) ||
           typeof session.username !== 'string'
-        )
-          {continue;}
+        ) {
+          continue;
+        }
 
         const connection = {
           origin: site,
@@ -85,13 +87,14 @@ export function LessonsSettings() {
 
       if (existingTab !== undefined) {
         const tab = await browser.tabs.update(existingTab, { active: true });
-        if (tab.windowId !== undefined)
-          {await browser.windows.update(tab.windowId, { focused: true });}
+        if (tab.windowId !== undefined) {
+          await browser.windows.update(tab.windowId, { focused: true });
+        }
       } else {
         await browser.tabs.create({ url: site });
       }
       setMessage(
-        'Sign in on the Lessons tab, then return here and click Connect.'
+        'Sign in or reload the Lessons tab, then return here and click Connect.'
       );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
