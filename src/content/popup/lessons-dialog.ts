@@ -13,12 +13,16 @@ export function isLessonsDialogOpen(): boolean {
 }
 
 export function handleLessonsDialogKeyDown(event: KeyboardEvent): boolean {
-  if (!active || !isLessonsDialogOpen()) {return false;}
+  if (!active || !isLessonsDialogOpen()) {
+    return false;
+  }
 
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !event.isComposing) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!active.cancel.disabled) {active.dialog.close();}
+    if (!active.cancel.disabled) {
+      active.dialog.close();
+    }
   }
 
   return true;
