@@ -875,3 +875,21 @@
     transform: rotate(45deg);
   }
 }
+
+.lessons-save {
+  align-self: start;
+  margin: 0.25rem 0.5rem 0.5rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75em;
+  cursor: pointer;
+}
+
+.lessons-save:hover,
+.lessons-save:focus-visible {
+  text-decoration: underline;
+}

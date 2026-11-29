@@ -277,6 +277,22 @@ export function renderPopup(
 
   overlayContainer.insertBefore(contentWrapper, overlayContainer.firstChild);
 
+  if (
+    hasResult &&
+    options.onSaveToLessons &&
+    options.copyState.kind === 'inactive'
+  ) {
+    const button = html(
+      'button',
+      { type: 'button', class: 'lessons-save' },
+      'Save to Lessons'
+    );
+    button.addEventListener('click', (event) => {
+      if (event.isTrusted) {options.onSaveToLessons?.();}
+    });
+    windowElem.append(button);
+  }
+
   // Render the Preact content.
   //
   // We need to do this _after_ adding the content container to the document

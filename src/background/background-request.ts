@@ -38,6 +38,7 @@ export const BackgroundRequestSchema = discriminator('type', {
     request: TtsClipRequestSchema,
     requestId: s.string(),
   }),
+  lessonsSave: s.type({ text: s.size(s.string(), 1, 16384) }),
   isDbUpdating: s.type({}),
   getReportingInstallationId: s.type({}),
   capturePreparedReport: s.type({ report: PreparedReportSchema }),

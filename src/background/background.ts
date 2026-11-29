@@ -59,6 +59,7 @@ import { notifyDbStateUpdated } from '../common/db-listener-messages';
 import { captureReply } from '../common/prepared-report';
 import type { TablessEnableReply } from '../common/tabless-content';
 import { supportsTablessContent } from '../common/tabless-content';
+import { saveLessonsSentence } from '../lessons/connection';
 import { startBugsnag } from '../utils/bugsnag';
 import { getInstallationId } from '../utils/installation-id';
 import { isAbortError } from '../utils/is-abort-error';
@@ -460,6 +461,17 @@ browser.runtime.onMessage.addListener(
       // sure if this can happen in all browsers or not.
       console.warn('Unrecognized request received');
       return undefined;
+    }
+
+    if (request.type === 'lessonsSave') {
+      if (sender.id !== browser.runtime.id || !sender.tab) {return undefined;}
+
+      return saveLessonsSentence(request.text).then(
+        () => ({ saved: true }),
+        (error: unknown) => ({
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
     }
 
     if (

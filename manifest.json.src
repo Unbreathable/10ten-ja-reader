@@ -78,6 +78,11 @@
     "storage",
     "unlimitedStorage"
   ],
+  /*#if mv3*/
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
+  /*#else*/
+  "optional_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
+  /*#endif*/
   "background": {
     /*#if use_event_page */
     "persistent": false,

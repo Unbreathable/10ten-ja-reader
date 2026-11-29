@@ -58,14 +58,7 @@ export function scanText({
   const { offsetNode: startNode, offset: startOffset } = startPosition;
 
   // Get the ancestor for all inline nodes we intend to traverse
-  let inlineScope: Node = startNode.parentNode || startNode;
-  while (
-    inlineScope.nodeType === Node.ELEMENT_NODE &&
-    isEffectiveInline(inlineScope as Element) &&
-    inlineScope.parentNode
-  ) {
-    inlineScope = inlineScope.parentNode;
-  }
+  const inlineScope = getInlineScope(startNode);
 
   // If we started inside an <rp> element, bail.
   //
@@ -394,6 +387,19 @@ function addNoSplitRanges({
 //
 // ----------------------------------------------------------------------------
 
+export function getInlineScope(startNode: Node): Node {
+  let inlineScope: Node = startNode.parentNode || startNode;
+  while (
+    inlineScope.nodeType === Node.ELEMENT_NODE &&
+    isEffectiveInline(inlineScope as Element) &&
+    inlineScope.parentNode
+  ) {
+    inlineScope = inlineScope.parentNode;
+  }
+
+  return inlineScope;
+}
+
 function isEffectiveInline(element: Element | null): element is Element {
   return (
     !!element &&
@@ -430,7 +436,7 @@ function isEffectiveInline(element: Element | null): element is Element {
   );
 }
 
-function isBlockBoundary(element: Element): boolean {
+export function isBlockBoundary(element: Element): boolean {
   return (
     !['RP', 'RT'].includes(element.tagName) &&
     element.checkVisibility() &&
@@ -438,7 +444,7 @@ function isBlockBoundary(element: Element): boolean {
   );
 }
 
-function isVisibleTextNode(node: Node): node is Text {
+export function isVisibleTextNode(node: Node): node is Text {
   const parent = node.parentElement;
   return (
     node.nodeType === Node.TEXT_NODE &&

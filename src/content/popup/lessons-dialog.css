@@ -1,0 +1,86 @@
+:host {
+  all: initial;
+}
+
+dialog {
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid #3d3d3d;
+  border-radius: 0.5rem;
+  background: #131313;
+  color: white;
+  box-shadow: 0 20px 25px -5px #0006;
+  font:
+    14px/1.5 ui-monospace,
+    monospace;
+}
+
+dialog::backdrop {
+  background: #0009;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #3d3d3d;
+  border-radius: 0.375rem;
+  background: #1b1b1b;
+  color: white;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  resize: vertical;
+}
+
+p:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:last-child {
+  margin-inline-start: auto;
+}
+
+button.primary {
+  color: #00cdf9;
+}
+
+button:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+:focus-visible {
+  outline: 2px solid #00cdf9;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  color: #858585;
+  cursor: default;
+}

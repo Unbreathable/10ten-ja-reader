@@ -66,6 +66,7 @@ export type ShowPopupOptions = {
   onCopy?: (copyType: CopyType) => void;
   onClosePopup?: () => void;
   onExpandPopup?: () => void;
+  onSaveToLessons?: () => void;
   onShowSettings?: () => void;
   onSwitchDictionary?: (newDict: MajorDataSeries | 'next' | 'prev') => void;
   onTogglePin?: () => void;

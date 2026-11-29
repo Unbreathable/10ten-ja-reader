@@ -62,6 +62,7 @@ export const BackgroundMessageSchema = discriminator('type', {
     }),
     // The surrounding context of `text`
     sourceContext: s.nullable(SourceContextSchema),
+    lessonsSentence: s.optional(s.string()),
     frame: s.literal('top'),
   }),
   pinPopup: s.type({ frame: s.literal('top') }),

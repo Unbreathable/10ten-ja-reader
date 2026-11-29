@@ -48,7 +48,7 @@
 import type { MajorDataSeries } from '@birchill/jpdict-idb';
 import { createRef } from 'preact';
 import * as s from 'superstruct';
-import type { Storage } from 'webextension-polyfill';
+import type { Runtime, Storage } from 'webextension-polyfill';
 import browser from 'webextension-polyfill';
 
 import { BackgroundMessageSchema } from '../background/background-message';
@@ -60,6 +60,7 @@ import type { CopyType } from '../common/copy-keys';
 import { CopyKeys } from '../common/copy-keys';
 import { MAX_LOOKUP_LENGTH } from '../common/limits';
 import type { TablessEnableReply } from '../common/tabless-content';
+import { isLessonsSignInRequest, readLessonsSession } from '../lessons/sign-in';
 import { isEditableNode, isInteractiveElement } from '../utils/dom-utils';
 import type { MarginBox, Point, Rect } from '../utils/geometry';
 import {
@@ -88,11 +89,17 @@ import {
   getWindowDimensions,
 } from './iframes';
 import { hasModifiers, normalizeKey, normalizeKeys } from './keyboard';
+import { getLessonsSentence } from './lessons-sentence';
 import type { SelectionMeta } from './meta';
 import type { DisplayMode, PopupState } from './popup-state';
 import { clearPopupTimeout } from './popup-state';
 import type { KanjiStrokeAnimationHandle } from './popup/Kanji/KanjiEntry';
 import { type CopyState, getCopyMode } from './popup/copy-state';
+import {
+  closeLessonsDialog,
+  isLessonsDialogOpen,
+  showLessonsDialog,
+} from './popup/lessons-dialog';
 import {
   hidePopup,
   isPopupVisible,
@@ -248,6 +255,7 @@ export class ContentHandler {
         meta?: SelectionMeta;
         source: IframeSourceParams | null;
         sourceContext: SourceContext | null;
+        lessonsSentence?: string;
       }
     | undefined;
   #currentSearchResult: QueryResult | undefined;
@@ -514,6 +522,7 @@ export class ContentHandler {
   }
 
   detach() {
+    closeLessonsDialog();
     this.#config.removeListener(this.onConfigChange);
 
     window.removeEventListener('pointermove', this.onPointerMove, {
@@ -598,6 +607,8 @@ export class ContentHandler {
   }
 
   onPointerMove = (event: PointerEvent) => {
+    if (isLessonsDialogOpen()) {return;}
+
     this.#typingMode = false;
 
     // Safari has an odd bug where it dispatches extra pointermove/mousemove
@@ -989,6 +1000,8 @@ export class ContentHandler {
   };
 
   onKeyDown = (event: KeyboardEvent) => {
+    if (isLessonsDialogOpen()) {return;}
+
     const textBoxInFocus =
       document.activeElement && isEditableNode(document.activeElement);
 
@@ -1419,7 +1432,13 @@ export class ContentHandler {
     documentBody.dispatchEvent(pointerEvent);
   };
 
-  onBackgroundMessage = async (request: unknown): Promise<string> => {
+  onBackgroundMessage = (request: unknown): Promise<string> | undefined => {
+    if (isLessonsSignInRequest(request)) {return undefined;}
+
+    return this.handleBackgroundMessage(request);
+  };
+
+  private async handleBackgroundMessage(request: unknown): Promise<string> {
     s.assert(request, BackgroundMessageSchema);
 
     // Most messages are targeted at specific frames and should only arrive
@@ -1619,7 +1638,7 @@ export class ContentHandler {
     }
 
     return 'ok';
-  };
+  }
 
   showNextDictionary() {
     if (!this.isTopMostWindow()) {
@@ -1978,6 +1997,13 @@ export class ContentHandler {
       meta: textAtPoint.meta,
       source: null,
       sourceContext: textAtPoint.sourceContext,
+      lessonsSentence: textAtPoint.textRange?.length
+        ? getLessonsSentence(
+            textAtPoint.startElement,
+            textAtPoint.textRange[0],
+            textAtPoint.text
+          )
+        : undefined,
       text: textAtPoint.text,
       targetProps: pageTargetProps,
       wordLookup: !!textAtPoint.textRange,
@@ -2018,6 +2044,7 @@ export class ContentHandler {
     meta,
     source,
     sourceContext,
+    lessonsSentence,
     text,
     targetProps,
     wordLookup,
@@ -2027,6 +2054,7 @@ export class ContentHandler {
     meta?: SelectionMeta;
     source: IframeSourceParams | null;
     sourceContext: SourceContext | null;
+    lessonsSentence?: string;
     targetProps: TargetProps;
     text: string;
     wordLookup: boolean;
@@ -2038,6 +2066,7 @@ export class ContentHandler {
       noSplitMask,
       source,
       sourceContext,
+      lessonsSentence,
     };
 
     // Presumably the text or dictionary has changed so break out of copy mode
@@ -2099,7 +2128,12 @@ export class ContentHandler {
       !this.#currentLookupParams ||
       JSON.stringify(lookupParams) !==
         JSON.stringify(
-          omit(this.#currentLookupParams, 'source', 'sourceContext')
+          omit(
+            this.#currentLookupParams,
+            'source',
+            'sourceContext',
+            'lessonsSentence'
+          )
         )
     ) {
       return;
@@ -2277,6 +2311,8 @@ export class ContentHandler {
 
     const ttsPlayback = this.#syncTtsPlayback();
 
+    const sentence = this.#currentLookupParams?.lessonsSentence;
+
     const popupOptions: ShowPopupOptions = {
       allowOverlap: options.allowOverlap,
       accentDisplay: this.#config.accentDisplay,
@@ -2326,6 +2362,12 @@ export class ContentHandler {
       onClosePopup: () => {
         this.clearResult({ currentElement: this.#lastPointerTarget });
       },
+      onSaveToLessons: sentence
+        ? () => {
+            this.clearResult({ currentElement: this.#lastPointerTarget });
+            showLessonsDialog(sentence);
+          }
+        : undefined,
       onShowSettings: () => {
         browser.runtime.sendMessage({ type: 'options' }).catch(() => {
           // Ignore
@@ -2856,6 +2898,7 @@ declare global {
     ++enableRequestId;
     disable();
     browser.runtime.onMessage.removeListener(onMessage);
+    closeLessonsDialog();
     if (isTabless) {
       browser.storage.local.onChanged.removeListener(onStorageChanged);
       window.removeEventListener('pageshow', onPageShow);
@@ -2895,7 +2938,11 @@ declare global {
     }
   })();
 
-  async function onMessage(request: unknown): Promise<string> {
+  async function onMessage(request: unknown, sender: Runtime.MessageSender) {
+    if (isLessonsSignInRequest(request)) {
+      return readLessonsSession(request.origin, sender);
+    }
+
     s.assert(request, BackgroundMessageSchema);
 
     // As with onBackgroundMessage we need to ensure that we are the

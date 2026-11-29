@@ -11,6 +11,7 @@ import { ErrorReportingSettingsForm } from './ErrorReportingSettingsForm';
 import { GeneralSettings } from './GeneralSettings';
 import { KanjiReferenceSettings } from './KanjiReferenceSettings';
 import { KeyboardSettings } from './KeyboardSettings';
+import { LessonsSettings } from './LessonsSettings';
 import { PopupInteractivitySettings } from './PopupInteractivitySettings';
 import { PopupStyleSettings } from './PopupStyleSettings';
 import { PuckSettings } from './PuckSettings';
@@ -29,6 +30,7 @@ export function OptionsPage(props: Props) {
       <div class="mx-auto max-w-[780px] px-6 pt-6">
         <ErrorReportingNotice {...reporting} />
         <GeneralSettings config={props.config} />
+        <LessonsSettings />
         <PopupStyleSettings config={props.config} />
         <PopupInteractivitySettings config={props.config} />
         <CurrencySettings config={props.config} />
