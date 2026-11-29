@@ -46,7 +46,7 @@ export function showLessonsDialog(sentence: string) {
     rows: '3',
   });
   text.value = sentence;
-  const feedback = html('p', { role: 'status' });
+  const feedback = html('p', { role: 'alert' });
   const save = html('button', { type: 'submit', class: 'primary' }, 'Save');
   const cancel = html('button', { type: 'button' }, 'Cancel');
   const settings = html(
@@ -91,7 +91,7 @@ export function showLessonsDialog(sentence: string) {
 
     save.disabled = text.disabled = cancel.disabled = true;
     settings.hidden = true;
-    feedback.textContent = 'Saving…';
+    feedback.textContent = '';
 
     try {
       const result = await browser.runtime.sendMessage({
@@ -114,11 +114,7 @@ export function showLessonsDialog(sentence: string) {
         throw new Error(message);
       }
 
-      feedback.textContent = 'Saved to Lessons.';
-      save.hidden = true;
-      cancel.textContent = 'Done';
-      cancel.disabled = false;
-      cancel.focus();
+      dialog.close();
     } catch (error) {
       feedback.textContent =
         error instanceof Error ? error.message : String(error);
